@@ -1,5 +1,9 @@
 # Phone as a Workstation
 
+**Stažení předběžné verze · 1.5.5 Preview 1**
+
+[Windows MSI (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.msi) · [Windows EXE (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.exe) · [Android APK (ARM64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-android-arm64-release.apk)
+
 Pracujte vzdáleně z telefonu s klávesnicí Bluetooth, bez notebooku. Nezávislý fork RustDesk 1.5.5.
 
 ## Co se zlepšilo

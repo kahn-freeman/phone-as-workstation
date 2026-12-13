@@ -1,5 +1,9 @@
 # Phone as a Workstation · 手机工作站
 
+**Preview downloads · 1.5.5 Preview 1**
+
+[Windows MSI (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.msi) · [Windows EXE (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.exe) · [Android APK (ARM64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-android-arm64-release.apk)
+
 **Remote work with just a phone and Bluetooth keyboard.** Leave the laptop behind and work on a computer you already have.
 
 This is an independent fork of [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5), focused on a better mobile controller for a cross-platform remote desktop.

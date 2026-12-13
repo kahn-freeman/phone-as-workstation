@@ -1,5 +1,9 @@
 # Phone as a Workstation
 
+**미리 보기 버전 다운로드 · 1.5.5 Preview 1**
+
+[Windows MSI (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.msi) · [Windows EXE (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.exe) · [Android APK (ARM64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-android-arm64-release.apk)
+
 노트북 없이 휴대폰과 블루투스 키보드만으로 원격 작업하세요. RustDesk 1.5.5 기반의 독립 포크입니다.
 
 ## 이 포크의 개선 사항

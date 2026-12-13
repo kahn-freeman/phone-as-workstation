@@ -1,5 +1,9 @@
 # Phone as a Workstation
 
+**Vorschauversion herunterladen · 1.5.5 Preview 1**
+
+[Windows MSI (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.msi) · [Windows EXE (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.exe) · [Android APK (ARM64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-android-arm64-release.apk)
+
 Mit Smartphone und Bluetooth-Tastatur aus der Ferne arbeiten, ohne Laptop. Unabhängiger Fork von RustDesk 1.5.5.
 
 ## Was dieser Fork verbessert

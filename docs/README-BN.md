@@ -1,5 +1,9 @@
 # Phone as a Workstation
 
+**প্রিভিউ সংস্করণ ডাউনলোড · 1.5.5 Preview 1**
+
+[Windows MSI (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.msi) · [Windows EXE (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.exe) · [Android APK (ARM64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-android-arm64-release.apk)
+
 ল্যাপটপ ছাড়াই ফোন ও ব্লুটুথ কিবোর্ড দিয়ে দূর থেকে কাজ করুন। এটি RustDesk 1.5.5-এর একটি স্বতন্ত্র ফর্ক।
 
 ## এই ফর্কের উন্নতিগুলো

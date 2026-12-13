@@ -1,5 +1,9 @@
 # Phone as a Workstation
 
+**പ്രിവ്യൂ പതിപ്പ് ഡൗൺലോഡ് ചെയ്യുക · 1.5.5 Preview 1**
+
+[Windows MSI (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.msi) · [Windows EXE (x64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-windows-x64.exe) · [Android APK (ARM64)](https://github.com/kahn-freeman/phone-as-workstation/releases/download/phone-as-workstation-1.5.5-preview.1/phone-as-workstation-1.5.5-android-arm64-release.apk)
+
 ലാപ്‌ടോപ്പില്ലാതെ ഫോണും ബ്ലൂടൂത്ത് കീബോർഡും ഉപയോഗിച്ച് വിദൂരമായി ജോലി ചെയ്യാം. RustDesk 1.5.5-ന്റെ സ്വതന്ത്ര ഫോർക്ക്.
 
 ## ഈ ഫോർക്കിലെ മെച്ചപ്പെടുത്തലുകൾ
