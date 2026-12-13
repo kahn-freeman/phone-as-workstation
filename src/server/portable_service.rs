@@ -753,6 +753,7 @@ pub mod server {
 
         match connect_to_main(&hbb_common::config::Config::ipc_path(postfix), shmem_name).await {
             Ok((mut stream, shmem)) => {
+                rdev::set_keyboard_extra_info(enigo::ENIGO_INPUT_EXTRA_VALUE);
                 if authenticated.send(shmem).is_err() {
                     log::error!("Portable service stopped during IPC startup");
                     return;

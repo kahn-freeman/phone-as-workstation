@@ -102,10 +102,164 @@ pub mod client {
         owner: Option<u128>,
         #[cfg(windows)]
         unicode_packet: UnicodePacket,
+        #[cfg(windows)]
+        allow_external_unicode_input: bool,
+        #[cfg(all(windows, feature = "flutter"))]
+        // None means the peer was released but the physical key-up still belongs to the hook.
+        relayed_keys: HashMap<u32, Option<Event>>,
         last_grab: Option<std::time::Instant>,
         /// True while a deferred-release thread is in flight. Prevents
         /// spawning redundant threads during the X11 feedback loop.
         deferred_pending: bool,
+    }
+
+    #[cfg(windows)]
+    impl GrabOwnerState {
+        fn unicode_packet_decoder(&mut self, extra_data: usize) -> Option<&mut UnicodePacket> {
+            let allowed =
+                self.allow_external_unicode_input || extra_data == enigo::ENIGO_INPUT_EXTRA_VALUE;
+            (self.owner.is_some() && allowed).then_some(&mut self.unicode_packet)
+        }
+    }
+
+    #[cfg(all(windows, feature = "flutter"))]
+    impl GrabOwnerState {
+        fn relay_session(&self) -> Option<flutter::FlutterSession> {
+            self.owner.and_then(|owner| {
+                flutter::sessions::get_session_by_session_id(&SessionID::from_u128(owner))
+            })
+        }
+
+        fn release_relayed_keys(&mut self) {
+            if !self.relayed_keys.values().any(Option::is_some) {
+                return;
+            }
+            let session = self.relay_session();
+            for mut event in self.relayed_keys.values_mut().filter_map(Option::take) {
+                if let EventType::KeyPress(key) = event.event_type {
+                    event.event_type = EventType::KeyRelease(key);
+                    send_relayed_key(&event, session.as_ref());
+                }
+            }
+        }
+    }
+
+    #[cfg(all(windows, feature = "flutter"))]
+    fn send_relayed_key(event: &Event, session: Option<&flutter::FlutterSession>) {
+        update_modifiers_state(event);
+        if let Some(session) = session {
+            for packet in relay_scan_code(event) {
+                session.send_key_event(&packet);
+            }
+        }
+    }
+
+    #[cfg(all(windows, feature = "flutter"))]
+    fn relay_scan_code(event: &Event) -> Vec<KeyEvent> {
+        let packet = KeyEvent {
+            mode: KeyboardMode::Map.into(),
+            ..Default::default()
+        };
+        let mut packets = map_keyboard_mode(OS_LOWER_WINDOWS, event, packet);
+        for packet in &mut packets {
+            add_lock_modes_modifiers(
+                packet,
+                is_numpad_key(event),
+                is_letter_key_4_lock_modes(event),
+            );
+        }
+        packets
+    }
+
+    #[cfg(all(windows, feature = "flutter"))]
+    pub(super) fn try_relay_source_two_key(event: &Event) -> bool {
+        if !crate::platform::windows::keyboard::is_injected_scan_code(event) {
+            return false;
+        }
+        let mut gs = GRAB_STATE.lock().unwrap();
+        let code = event.position_code;
+        if matches!(event.event_type, EventType::KeyRelease(_)) {
+            let Some(press) = gs.relayed_keys.remove(&code) else {
+                return false;
+            };
+            if press.is_some() {
+                send_relayed_key(event, gs.relay_session().as_ref());
+            }
+            return true;
+        }
+        if matches!(gs.relayed_keys.get(&code), Some(None)) {
+            return true;
+        }
+        if IS_RDEV_ENABLED.load(Ordering::SeqCst) {
+            return false;
+        }
+        let Some(session) = gs.relay_session() else {
+            return false;
+        };
+        if !session.is_default() || session.peer_platform() != "Windows" {
+            return false;
+        }
+        let accepts_keys = *session.server_keyboard_enabled.read().unwrap()
+            && !session.lc.read().unwrap().view_only.v;
+        if accepts_keys {
+            gs.relayed_keys.insert(code, Some(event.clone()));
+            send_relayed_key(event, Some(&session));
+        } else {
+            gs.release_relayed_keys();
+            gs.relayed_keys.insert(code, None);
+        }
+        true
+    }
+
+    #[cfg(all(windows, feature = "flutter"))]
+    pub(super) fn set_windows_input_source(use_rdev: bool) {
+        let mut gs = GRAB_STATE.lock().unwrap();
+        // Keep the focus owner when switching backends; only its old key path ends.
+        if use_rdev {
+            gs.release_relayed_keys();
+        } else if gs.owner.is_some() {
+            release_remote_keys_for_events(&get_keyboard_mode(), take_remote_keys());
+        }
+        IS_RDEV_ENABLED.store(use_rdev, Ordering::SeqCst);
+    }
+
+    #[cfg(all(windows, feature = "flutter", test))]
+    #[test]
+    fn source_two_relay_keeps_windows_key_edges_instead_of_local_text() {
+        for key in [
+            Key::ControlLeft,
+            Key::ControlRight,
+            Key::Space,
+            Key::ShiftLeft,
+            Key::ShiftRight,
+            Key::KeyN,
+        ] {
+            let scan = rdev::win_scancode_from_key(key).unwrap();
+            for down in [true, false] {
+                let event = Event {
+                    event_type: if down {
+                        EventType::KeyPress(key)
+                    } else {
+                        EventType::KeyRelease(key)
+                    },
+                    time: std::time::SystemTime::now(),
+                    unicode: Some(rdev::UnicodeInfo {
+                        name: Some("n".into()),
+                        unicode: vec![b'n'.into()],
+                        is_dead: false,
+                    }),
+                    platform_code: rdev::win_code_from_key(key).unwrap(),
+                    position_code: scan,
+                    usb_hid: 0,
+                    extra_data: enigo::ENIGO_INPUT_EXTRA_VALUE,
+                };
+                let packets = relay_scan_code(&event);
+                assert_eq!(packets.len(), 1);
+                assert_eq!(packets[0].mode.enum_value(), Ok(KeyboardMode::Map));
+                assert_eq!(packets[0].union, Some(key_event::Union::Chr(scan)));
+                assert_eq!(packets[0].down, down);
+            }
+        }
     }
 
     /// How long after a grab acquisition we suppress Wait from the same session.
@@ -161,7 +315,7 @@ pub mod client {
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn change_grab_status(state: GrabState, keyboard_mode: &str, session_id: u128) {
-        #[cfg(feature = "flutter")]
+        #[cfg(all(feature = "flutter", not(windows)))]
         if !IS_RDEV_ENABLED.load(Ordering::SeqCst) {
             return;
         }
@@ -207,6 +361,8 @@ pub mod client {
 
                 #[cfg(target_os = "linux")]
                 let had_owner = gs.owner.is_some();
+                #[cfg(all(windows, feature = "flutter"))]
+                gs.release_relayed_keys();
                 gs.owner = Some(session_id);
                 #[cfg(windows)]
                 {
@@ -301,6 +457,8 @@ pub mod client {
                 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
                 KEYBOARD_HOOKED.store(false, Ordering::SeqCst);
 
+                #[cfg(all(windows, feature = "flutter"))]
+                gs.release_relayed_keys();
                 gs.owner = None;
                 #[cfg(windows)]
                 {
@@ -308,7 +466,13 @@ pub mod client {
                 }
                 gs.last_grab = None;
                 gs.deferred_pending = false;
-                release_after_unlock = Some(take_remote_keys());
+                #[cfg(all(windows, feature = "flutter"))]
+                let release_source_one = IS_RDEV_ENABLED.load(Ordering::SeqCst);
+                #[cfg(not(all(windows, feature = "flutter")))]
+                let release_source_one = true;
+                if release_source_one {
+                    release_after_unlock = Some(take_remote_keys());
+                }
                 #[cfg(target_os = "linux")]
                 {
                     disable_after_unlock = true;
@@ -335,16 +499,56 @@ pub mod client {
     pub(crate) fn set_unicode_input_enabled(enabled: bool) {
         let mut gs = GRAB_STATE.lock().unwrap();
         gs.unicode_packet = Default::default();
-        rdev::set_unicode_packet_enabled(enabled);
+        gs.allow_external_unicode_input = enabled;
     }
 
     #[cfg(windows)]
     pub(super) fn handle_unicode_packet(event: &Event) -> bool {
         let mut gs = GRAB_STATE.lock().unwrap();
-        if gs.owner.is_none() {
+        let Some(decoder) = gs.unicode_packet_decoder(event.extra_data) else {
             return false;
+        };
+        crate::platform::windows::keyboard::handle_unicode_packet(event, decoder)
+    }
+
+    #[cfg(all(windows, test))]
+    mod unicode_packet_tests {
+        use super::GrabOwnerState;
+
+        #[test]
+        fn rustdesk_packets_keep_digits_and_surrogate_pairs_without_opt_in() {
+            let mut grab = GrabOwnerState {
+                owner: Some(1),
+                ..Default::default()
+            };
+            let decoder = grab
+                .unicode_packet_decoder(enigo::ENIGO_INPUT_EXTRA_VALUE)
+                .unwrap();
+            let text = "12😀";
+            let mut received = String::new();
+            for unit in text.encode_utf16() {
+                if let Some(event) = decoder.decode(u32::from(unit)).unwrap() {
+                    received.push_str(event.seq());
+                }
+            }
+            assert_eq!(received, text);
         }
-        crate::platform::windows::keyboard::handle_unicode_packet(event, &mut gs.unicode_packet)
+
+        #[test]
+        fn external_packets_require_opt_in_and_an_active_grab() {
+            let mut grab = GrabOwnerState {
+                owner: Some(1),
+                ..Default::default()
+            };
+            assert!(grab.unicode_packet_decoder(0).is_none());
+            grab.allow_external_unicode_input = true;
+            assert!(grab.unicode_packet_decoder(0).is_some());
+            grab.owner = None;
+            assert!(grab.unicode_packet_decoder(0).is_none());
+            assert!(grab
+                .unicode_packet_decoder(enigo::ENIGO_INPUT_EXTRA_VALUE)
+                .is_none());
+        }
     }
 
     pub fn process_event(keyboard_mode: &str, event: &Event, lock_modes: Option<i32>) {
@@ -691,9 +895,14 @@ fn should_block_relative_mouse_shortcut(key: Key, is_press: bool) -> bool {
 
 fn start_grab_loop() {
     #[cfg(windows)]
-    client::set_unicode_input_enabled(
-        crate::get_local_option(base::config::keys::OPTION_ALLOW_UNICODE_INPUT) == "Y",
-    );
+    {
+        // Keep UTF-16 packets distinct from physical scan codes even when
+        // capturing Unicode input from external tools is disabled.
+        rdev::set_unicode_packet_enabled(true);
+        client::set_unicode_input_enabled(
+            crate::get_local_option(base::config::keys::OPTION_ALLOW_UNICODE_INPUT) == "Y",
+        );
+    }
     std::env::set_var("KEYBOARD_ONLY", "y");
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     std::thread::spawn(move || {
@@ -714,15 +923,25 @@ fn start_grab_loop() {
                 return Some(event);
             }
 
+            #[cfg(all(windows, feature = "flutter"))]
+            let grab_physical_keys = IS_RDEV_ENABLED.load(Ordering::SeqCst);
+            #[cfg(not(all(windows, feature = "flutter")))]
+            let grab_physical_keys = true;
+            // Flutter key events lack the injection marker and may contain local text.
+            #[cfg(all(windows, feature = "flutter"))]
+            if client::try_relay_source_two_key(&event) {
+                return None;
+            }
+
             let _scan_code = event.position_code;
             let _code = event.platform_code as KeyCode;
 
             #[cfg(feature = "flutter")]
-            if should_block_relative_mouse_shortcut(key, is_press) {
+            if grab_physical_keys && should_block_relative_mouse_shortcut(key, is_press) {
                 return None;
             }
 
-            let res = if KEYBOARD_HOOKED.load(Ordering::SeqCst) {
+            let res = if grab_physical_keys && KEYBOARD_HOOKED.load(Ordering::SeqCst) {
                 client::process_event(&get_keyboard_mode(), &event, None);
                 if is_press {
                     None
@@ -1043,6 +1262,16 @@ pub fn event_to_key_events(
     _lock_modes: Option<i32>,
 ) -> Vec<KeyEvent> {
     peer.retain(|c| !c.is_whitespace());
+
+    // A previous RustDesk hop supplied a Windows key, not text in this layout.
+    #[cfg(windows)]
+    let keyboard_mode = if peer == OS_LOWER_WINDOWS
+        && crate::platform::windows::keyboard::is_injected_scan_code(event)
+    {
+        KeyboardMode::Map
+    } else {
+        keyboard_mode
+    };
 
     update_modifiers_state(event);
 
@@ -1681,6 +1910,8 @@ pub mod input_source {
     }
 
     pub fn change_input_source(session_id: SessionID, input_source: String) {
+        #[cfg(windows)]
+        let _ = session_id;
         let cur_input_source = get_cur_session_input_source();
         if cur_input_source == input_source {
             return;
@@ -1693,12 +1924,22 @@ pub mod input_source {
             }
             // It is ok to start grab loop multiple times.
             super::client::start_grab_loop();
-            super::IS_RDEV_ENABLED.store(true, super::Ordering::SeqCst);
-            crate::flutter_ffi::session_enter_or_leave(session_id, true);
+            #[cfg(windows)]
+            super::client::set_windows_input_source(true);
+            #[cfg(not(windows))]
+            {
+                super::IS_RDEV_ENABLED.store(true, super::Ordering::SeqCst);
+                crate::flutter_ffi::session_enter_or_leave(session_id, true);
+            }
         } else if input_source == CONFIG_INPUT_SOURCE_2 {
             // No need to stop grab loop.
-            crate::flutter_ffi::session_enter_or_leave(session_id, false);
-            super::IS_RDEV_ENABLED.store(false, super::Ordering::SeqCst);
+            #[cfg(windows)]
+            super::client::set_windows_input_source(false);
+            #[cfg(not(windows))]
+            {
+                crate::flutter_ffi::session_enter_or_leave(session_id, false);
+                super::IS_RDEV_ENABLED.store(false, super::Ordering::SeqCst);
+            }
         }
         set_local_option(CONFIG_OPTION_INPUT_SOURCE.to_string(), input_source);
     }

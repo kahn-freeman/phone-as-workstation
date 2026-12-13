@@ -1278,6 +1278,30 @@ pub fn handle_mouse_(
     }
 }
 
+#[cfg(windows)]
+fn mouse_modifier_recorded(key: &Key, keys_down: &HashMap<KeysDown, Instant>) -> bool {
+    let keys = match key {
+        Key::Control | Key::RightControl => [
+            (ControlKey::Control, RdevKey::ControlLeft),
+            (ControlKey::RControl, RdevKey::ControlRight),
+        ],
+        Key::Shift | Key::RightShift => [
+            (ControlKey::Shift, RdevKey::ShiftLeft),
+            (ControlKey::RShift, RdevKey::ShiftRight),
+        ],
+        _ => return false,
+    };
+    keys.into_iter().any(|(legacy, key)| {
+        keys_down.contains_key(&KeysDown::EnigoKey(legacy.value() as _))
+            || rdev::win_scancode_from_key(key).is_some_and(|code| {
+                keys_down.contains_key(&KeysDown::RdevKey(RawKey::ScanCode(code)))
+            })
+            || rdev::win_code_from_key(key).is_some_and(|code| {
+                keys_down.contains_key(&KeysDown::RdevKey(RawKey::WinVirtualKeycode(code)))
+            })
+    })
+}
+
 pub fn handle_mouse_simulation_(evt: &MouseEvent, conn: i32) {
     if !active_mouse_(conn) {
         return;
@@ -1307,6 +1331,12 @@ pub fn handle_mouse_simulation_(evt: &MouseEvent, conn: i32) {
                 #[cfg(not(target_os = "macos"))]
                 if key != &Key::CapsLock && key != &Key::NumLock {
                     if !get_modifier_state(key.clone(), &mut en) {
+                        // A nested RustDesk window can consume the key-down before Windows
+                        // sees it. Do not send an extra key-up for a modifier still held remotely.
+                        #[cfg(windows)]
+                        if mouse_modifier_recorded(key, &KEYS_DOWN.lock().unwrap()) {
+                            continue;
+                        }
                         en.key_down(key.clone()).ok();
                         #[cfg(windows)]
                         modifier_sleep();
@@ -2330,17 +2360,14 @@ fn translate_keyboard_mode(evt: &KeyEvent) {
                         if get_modifier_state(Key::RightShift, &mut en) {
                             simulate_(&EventType::KeyRelease(RdevKey::ShiftRight));
                         }
+                        // The portable service also needs tagged, complete UTF-16 packets.
+                        process_seq(&mut en, seq);
+                        return;
                     }
                 }
                 for chr in seq.chars() {
-                    // char in rust is 4 bytes.
-                    // But for this case, char comes from keyboard. We only need 2 bytes.
                     #[cfg(target_os = "windows")]
-                    if simulate_win_hot_key {
-                        rdev::simulate_char(chr, true).ok();
-                    } else {
-                        rdev::simulate_unicode(chr as _).ok();
-                    }
+                    rdev::simulate_char(chr, true).ok();
                     #[cfg(target_os = "linux")]
                     en.key_click(Key::Layout(chr));
                 }
@@ -2828,5 +2855,40 @@ mod peer_abs_sample_tests {
         assert!(s.age_ms < 1_000);
         note_pointer_moved_without_absolute_sample();
         assert_eq!(last_peer_abs_sample(), None);
+    }
+}
+
+#[cfg(all(test, windows))]
+mod nested_modifier_click_tests {
+    use super::*;
+
+    #[test]
+    fn click_does_not_replace_held_ctrl_or_shift() {
+        for (requested, records) in [
+            (
+                Key::Control,
+                [
+                    KeysDown::RdevKey(RawKey::ScanCode(0x1d)),
+                    KeysDown::RdevKey(RawKey::WinVirtualKeycode(0xa3)),
+                    KeysDown::EnigoKey(ControlKey::RControl.value() as _),
+                ],
+            ),
+            (
+                Key::Shift,
+                [
+                    KeysDown::RdevKey(RawKey::ScanCode(0x36)),
+                    KeysDown::RdevKey(RawKey::WinVirtualKeycode(0xa0)),
+                    KeysDown::EnigoKey(ControlKey::Shift.value() as _),
+                ],
+            ),
+        ] {
+            for record in records {
+                let mut held = HashMap::from([(record, Instant::now())]);
+                assert!(mouse_modifier_recorded(&requested, &held));
+                assert!(!mouse_modifier_recorded(&Key::Alt, &held));
+                held.remove(&record);
+                assert!(!mouse_modifier_recorded(&requested, &held));
+            }
+        }
     }
 }

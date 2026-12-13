@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,8 +26,35 @@ import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
+import '../windows_ime_keys.dart';
 
 final initText = '1' * 1024;
+const _cursorRowZoomEnabledOption = 'cursor-row-zoom-enabled';
+const _cursorRowZoomOption = 'cursor-row-zoom';
+const _minCursorRowZoom = 1;
+const _maxCursorRowZoom = 10;
+const _defaultCursorRowZoom = 3;
+const _cursorRowZoomHeightOption = 'cursor-row-zoom-height-percent';
+const _defaultZoomHeightPercent = 50;
+const _minZoomHeightPercent = 10;
+const _maxZoomHeightPercent = 90;
+
+bool readCursorRowZoomEnabled() =>
+    bind.mainGetLocalOption(key: _cursorRowZoomEnabledOption) == 'Y';
+
+int readCursorRowZoomFactor() {
+  final saved = bind.mainGetLocalOption(key: _cursorRowZoomOption);
+  if (saved == 'Y') return 5;
+  return (int.tryParse(saved) ?? _defaultCursorRowZoom)
+      .clamp(_minCursorRowZoom, _maxCursorRowZoom);
+}
+
+int readCursorRowZoomHeightPercent() {
+  final saved =
+      int.tryParse(bind.mainGetLocalOption(key: _cursorRowZoomHeightOption));
+  return (saved ?? _defaultZoomHeightPercent)
+      .clamp(_minZoomHeightPercent, _maxZoomHeightPercent);
+}
 
 // Workaround for Android (default input method, Microsoft SwiftKey keyboard) when using physical keyboard.
 // When connecting a physical keyboard, `KeyEvent.physicalKey.usbHidUsage` are wrong is using Microsoft SwiftKey keyboard.
@@ -91,7 +119,12 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   Timer? _timer;
   bool _showBar = !isWebDesktop;
   bool _showGestureHelp = false;
+  final _cursorRowZoomEnabled = false.obs;
+  final _cursorRowZoom = _defaultCursorRowZoom.obs;
+  final _cursorRowZoomHeightPercent = _defaultZoomHeightPercent.obs;
   String _value = '';
+  Future<void> _windowsKeyQueue = Future<void>.value();
+  SessionID? _windowsKeySession;
   Orientation? _currentOrientation;
   final _uniqueKey = UniqueKey();
   Timer? _iosKeyboardWorkaroundTimer;
@@ -122,6 +155,11 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (isAndroid) {
+      _cursorRowZoomEnabled.value = readCursorRowZoomEnabled();
+      _cursorRowZoom.value = readCursorRowZoomFactor();
+      _cursorRowZoomHeightPercent.value = readCursorRowZoomHeightPercent();
+    }
     gFFI.ffiModel.updateEventListener(sessionId, widget.id);
     gFFI.start(
       widget.id,
@@ -415,12 +453,83 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     }
   }
 
+  bool get _useWindowsIme =>
+      isMobile &&
+      !isWeb &&
+      gFFI.ffiModel.isPeerWindows &&
+      bind.sessionIsKeyboardModeSupported(sessionId: sessionId, mode: kKeyMapMode);
+
+  bool get _canSendWindowsKeys =>
+      inputModel.keyboardInputAllowed &&
+      inputModel.keyboardPerm &&
+      !inputModel.isViewOnly &&
+      !inputModel.isViewCamera;
+
+  void _handleWindowsSoftKeyboardInput(String newValue) {
+    final strokes = windowsImeEdit(_value, newValue);
+    _value = newValue;
+    if (newValue.isEmpty) {
+      _value = windowsImeBufferStart;
+      _textController.value = const TextEditingValue(
+        text: windowsImeBufferStart,
+        selection: TextSelection.collapsed(offset: 1),
+      );
+    }
+    if (strokes.isEmpty || !_canSendWindowsKeys) return;
+
+    final sid = sessionId;
+    final keyboard = HardwareKeyboard.instance;
+    final virtualShift = inputModel.shift && !keyboard.isShiftPressed;
+    final modifiers = [
+      if (inputModel.ctrl && !keyboard.isControlPressed)
+        PhysicalKeyboardKey.controlLeft,
+      if (inputModel.alt && !keyboard.isAltPressed) PhysicalKeyboardKey.altLeft,
+      if (virtualShift) PhysicalKeyboardKey.shiftLeft,
+      if (inputModel.command && !keyboard.isMetaPressed)
+        PhysicalKeyboardKey.metaLeft,
+    ];
+    final shiftAlreadyDown = virtualShift || keyboard.isShiftPressed;
+    // Keep press, release and the next edit in order across async bridge calls.
+    _windowsKeyQueue = _windowsKeyQueue.then((_) async {
+      if (!mounted || sessionId != sid || !_canSendWindowsKeys) return;
+      try {
+        if (_windowsKeySession != sid) {
+          final mode = await bind.sessionGetKeyboardMode(sessionId: sid);
+          if (mode == null || !mounted || sessionId != sid) return;
+          // Legacy on mobile does not forward USB HID events.
+          if (mode != kKeyMapMode && mode != kKeyTranslateMode) {
+            await bind.sessionSetKeyboardMode(sessionId: sid, value: kKeyMapMode);
+          }
+          if (!mounted || sessionId != sid) return;
+          _windowsKeySession = sid;
+        }
+        if (!_canSendWindowsKeys) return;
+        await sendWindowsImeStrokes(
+          strokes,
+          modifiers: modifiers,
+          shiftAlreadyDown: shiftAlreadyDown,
+          send: (key, down) => bind.sessionHandleFlutterKeyEvent(
+            sessionId: sid,
+            character: '',
+            usbHid: key.usbHidUsage & 0xFFFF,
+            lockModes: 0,
+            downOrUp: down,
+          ),
+        );
+      } on Exception catch (error) {
+        debugPrint('Failed to send Windows IME keys: $error');
+      }
+    });
+  }
+
   // handle mobile virtual keyboard
   void handleSoftKeyboardInput(String newValue) {
     if (!inputModel.keyboardInputAllowed) {
       return;
     }
-    if (isIOS) {
+    if (_useWindowsIme) {
+      _handleWindowsSoftKeyboardInput(newValue);
+    } else if (isIOS) {
       _handleIOSSoftKeyboardInput(newValue);
     } else {
       _handleNonIOSSoftKeyboardInput(newValue);
@@ -465,7 +574,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     inputModel.keyboardInputAllowed = true;
     gFFI.invokeMethod("enable_soft_keyboard", true);
     // destroy first, so that our _value trick can work
-    _value = initText;
+    _value = _useWindowsIme ? windowsImeBufferStart : initText;
     _textController.text = _value;
     setState(() => _showEdit = false);
     _timer?.cancel();
@@ -629,7 +738,14 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                         icon: Icon(Icons.tv),
                         onPressed: () {
                           setState(() => _showEdit = false);
-                          showOptions(context, widget.id, gFFI.dialogManager);
+                          showOptions(context, widget.id, gFFI.dialogManager,
+                              cursorRowZoom: isAndroid
+                                  ? (
+                                      enabled: _cursorRowZoomEnabled,
+                                      zoom: _cursorRowZoom,
+                                      heightPercent: _cursorRowZoomHeightPercent,
+                                    )
+                                  : null);
                         },
                       )
                   ] +
@@ -739,7 +855,17 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
         color: MyTheme.canvasColor,
         child: Stack(children: () {
           final paints = [
-            ImagePaint(ffiModel: gFFI.ffiModel),
+            if (isAndroid)
+              Obx(() => ImagePaint(
+                    ffiModel: gFFI.ffiModel,
+                    cursorRowZoomEnabled: _cursorRowZoomEnabled.value &&
+                        !inputModel.relativeMouseMode.value,
+                    cursorRowZoom: _cursorRowZoom.value,
+                    cursorRowZoomHeightPercent:
+                        _cursorRowZoomHeightPercent.value,
+                  ))
+            else
+              ImagePaint(ffiModel: gFFI.ffiModel),
             Positioned(
               top: 10,
               right: 10,
@@ -757,7 +883,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                       // `enableSuggestions` causes secure keyboard to be shown.
                       // https://github.com/flutter/flutter/issues/139143
                       // https://github.com/flutter/flutter/issues/146540
-                      // enableSuggestions: false,
+                      enableSuggestions: !_useWindowsIme,
                       autofocus: true,
                       focusNode: _mobileFocusNode,
                       maxLines: null,
@@ -1226,7 +1352,16 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
 
 class ImagePaint extends StatelessWidget {
   final FfiModel ffiModel;
-  ImagePaint({Key? key, required this.ffiModel}) : super(key: key);
+  final bool cursorRowZoomEnabled;
+  final int cursorRowZoom;
+  final int cursorRowZoomHeightPercent;
+  ImagePaint({
+    Key? key,
+    required this.ffiModel,
+    this.cursorRowZoomEnabled = false,
+    this.cursorRowZoom = _minCursorRowZoom,
+    this.cursorRowZoomHeightPercent = _defaultZoomHeightPercent,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -1240,11 +1375,113 @@ class ImagePaint extends StatelessWidget {
       }
     }
     final adjust = c.getAdjustY();
-    return CustomPaint(
-      painter: ImagePainter(
-          image: m.image, x: c.x / s, y: (c.y + adjust) / s, scale: s),
-    );
+    final frame = ImagePainter(
+        image: m.image, x: c.x / s, y: (c.y + adjust) / s, scale: s);
+    if (cursorRowZoomEnabled &&
+        cursorRowZoom > _minCursorRowZoom &&
+        frame.image != null) {
+      final cursor =
+          context.select<CursorModel, Offset>((m) => Offset(m.x, m.y));
+      final zoomHeight =
+          MediaQuery.sizeOf(context).height * cursorRowZoomHeightPercent / 100;
+      return CustomPaint(
+        painter: frame,
+        foregroundPainter: _CursorRowZoomPainter(
+          frame,
+          cursor * c.scale + Offset(c.x, c.y + adjust),
+          cursorRowZoom,
+          zoomHeight / 2,
+        ),
+        child: const SizedBox.expand(),
+      );
+    }
+    return CustomPaint(painter: frame);
   }
+}
+
+class _CursorRowZoomPainter extends CustomPainter {
+  _CursorRowZoomPainter(this.frame, this.cursor, this.zoom, this.halfHeight);
+
+  final ImagePainter frame;
+  final Offset cursor;
+  final int zoom;
+  final double halfHeight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final image = frame.image;
+    if (image == null || !(Offset.zero & size).contains(cursor)) return;
+    final imageRect =
+        Offset(frame.x.truncateToDouble(), frame.y.truncateToDouble()) &
+            Size(image.width.toDouble(), image.height.toDouble());
+    if (!imageRect.contains(cursor / frame.scale)) return;
+
+    const transitionHeight = 48.0;
+    const transitionRows = 24;
+    const columns = 16;
+    final positions = <Offset>[];
+    final samples = <Offset>[];
+    final indices = <int>[];
+
+    for (var row = 0; row <= transitionRows * 2 + 1; row++) {
+      final above = row <= transitionRows;
+      final t = above
+          ? (transitionRows - row) / transitionRows
+          : (row - transitionRows - 1) / transitionRows;
+      final distance = halfHeight + t * transitionHeight;
+      final y = cursor.dy + (above ? -distance : distance);
+      // Match both slope and curvature to the straight regions at the ends.
+      final easing = t * t * t * (t * (6 * t - 15) + 10);
+      final sampleScale = (1 + (zoom - 1) * easing) / zoom;
+
+      for (var column = 0; column <= columns; column++) {
+        final position = Offset(size.width * column / columns, y);
+        positions.add(position);
+        final sample = cursor + (position - cursor) * sampleScale;
+        samples.add(sample / frame.scale - imageRect.topLeft);
+
+        if (row > 0 && column > 0) {
+          final bottomRight = positions.length - 1;
+          final topRight = bottomRight - columns - 1;
+          indices.addAll([
+            topRight - 1,
+            topRight,
+            bottomRight - 1,
+            topRight,
+            bottomRight,
+            bottomRight - 1,
+          ]);
+        }
+      }
+    }
+
+    final mesh = ui.Vertices(ui.VertexMode.triangles, positions,
+        textureCoordinates: samples, indices: indices);
+    ui.ImageShader? shader;
+    canvas.save();
+    try {
+      shader = ui.ImageShader(
+          image, TileMode.decal, TileMode.decal, Matrix4.identity().storage,
+          filterQuality: FilterQuality.low);
+      final extent = halfHeight + transitionHeight;
+      final strip =
+          Rect.fromLTWH(0, cursor.dy - extent, size.width, extent * 2);
+      canvas.clipRect(strip.intersect(Offset.zero & size), doAntiAlias: false);
+      canvas.drawColor(MyTheme.canvasColor, BlendMode.srcOver);
+      canvas.drawVertices(mesh, BlendMode.src, Paint()..shader = shader);
+    } finally {
+      canvas.restore();
+      shader?.dispose();
+      mesh.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CursorRowZoomPainter oldDelegate) =>
+      oldDelegate.frame != frame ||
+      oldDelegate.cursor != cursor ||
+      oldDelegate.zoom != zoom ||
+      oldDelegate.halfHeight != halfHeight;
 }
 
 class CursorPaint extends StatelessWidget {
@@ -1298,8 +1535,63 @@ class CursorPaint extends StatelessWidget {
   }
 }
 
+Widget cursorRowZoomOptions(
+        RxBool enabled, RxInt cursorRowZoom, RxInt heightPercent) =>
+    Obx(() => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${translate('Canvas Zoom')}: ${cursorRowZoom.value}×'),
+              value: enabled.value,
+              onChanged: (value) async {
+                enabled.value = value;
+                await bind.mainSetLocalOption(
+                    key: _cursorRowZoomEnabledOption, value: value ? 'Y' : 'N');
+              },
+            ),
+            Slider(
+              min: _minCursorRowZoom.toDouble(),
+              max: _maxCursorRowZoom.toDouble(),
+              divisions: _maxCursorRowZoom - _minCursorRowZoom,
+              value: cursorRowZoom.value.toDouble(),
+              label: '${cursorRowZoom.value}×',
+              semanticFormatterCallback: (value) => '${value.round()}×',
+              onChanged: (value) => cursorRowZoom.value = value.round(),
+              onChangeEnd: (value) => bind.mainSetLocalOption(
+                key: _cursorRowZoomOption,
+                value: switch (value.round()) {
+                  5 => 'Y',
+                  final zoom => zoom.toString(),
+                },
+              ),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.height, size: 18),
+                Text('${heightPercent.value}%'),
+              ],
+            ),
+            Slider(
+              min: _minZoomHeightPercent.toDouble(),
+              max: _maxZoomHeightPercent.toDouble(),
+              divisions: (_maxZoomHeightPercent - _minZoomHeightPercent) ~/ 5,
+              value: heightPercent.value.toDouble(),
+              label: '${heightPercent.value}%',
+              semanticFormatterCallback: (value) => '${value.round()}%',
+              onChanged: (value) => heightPercent.value = value.round(),
+              onChangeEnd: (value) => bind.mainSetLocalOption(
+                key: _cursorRowZoomHeightOption,
+                value: value.round().toString(),
+              ),
+            ),
+          ],
+        ));
+
 void showOptions(
-    BuildContext context, String id, OverlayDialogManager dialogManager) async {
+    BuildContext context, String id, OverlayDialogManager dialogManager,
+    {({RxBool enabled, RxInt zoom, RxInt heightPercent})? cursorRowZoom}) async {
   var displays = <Widget>[];
   final pi = gFFI.ffiModel.pi;
   final image = gFFI.ffiModel.getConnectionImageText();
@@ -1464,7 +1756,11 @@ void showOptions(
         .toList();
     final toggles = [
       ...cursorTogglesList,
-      if (cursorToggles.isNotEmpty) const Divider(color: MyTheme.border),
+      if (cursorRowZoom != null)
+        cursorRowZoomOptions(
+            cursorRowZoom.enabled, cursorRowZoom.zoom, cursorRowZoom.heightPercent),
+      if (cursorToggles.isNotEmpty || cursorRowZoom != null)
+        const Divider(color: MyTheme.border),
       ...displayTogglesList,
     ];
 

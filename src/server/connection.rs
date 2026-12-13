@@ -3501,16 +3501,20 @@ impl Connection<'_> {
                             Ok(KeyboardMode::Map) => {
                                 Some(crate::keyboard::keycode_to_rdev_key(me.chr()))
                             }
-                            Ok(KeyboardMode::Translate) => {
-                                if let Some(key_event::Union::Chr(code)) = me.union {
+                            Ok(KeyboardMode::Translate) => match me.union {
+                                Some(key_event::Union::Chr(code))
+                                    if !cfg!(windows) || code <= u16::MAX as u32 =>
+                                {
                                     Some(crate::keyboard::keycode_to_rdev_key(code & 0x0000FFFF))
-                                } else {
-                                    None
                                 }
-                            }
+                                _ => None,
+                            },
                             _ => None,
                         }
-                        .filter(crate::keyboard::is_modifier);
+                        .filter(|key| {
+                            crate::keyboard::is_modifier(key)
+                                || (cfg!(windows) && *key == rdev::Key::Space)
+                        });
 
                         // handle all down as press
                         // fix unexpected repeating key on remote linux, seems also fix abnormal alt/shift, which
@@ -3523,7 +3527,13 @@ impl Connection<'_> {
                         };
 
                         if let Some(key) = key {
-                            if is_press {
+                            // A Windows press is a complete tap, not a held key.
+                            let held = if cfg!(windows) {
+                                me.down && !is_press
+                            } else {
+                                is_press
+                            };
+                            if held {
                                 self.pressed_modifiers.insert(key);
                             } else {
                                 self.pressed_modifiers.remove(&key);
@@ -5967,6 +5977,15 @@ impl Connection<'_> {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     fn release_pressed_modifiers(&mut self) {
         for modifier in self.pressed_modifiers.iter() {
+            #[cfg(windows)]
+            if let Some(code) = rdev::win_scancode_from_key(*modifier) {
+                // Use the input queue so earlier presses and portable IPC stay ordered.
+                let mut release = KeyEvent::new();
+                release.mode = KeyboardMode::Map.into();
+                release.set_chr(code);
+                self.input_key(release, false);
+            }
+            #[cfg(not(windows))]
             rdev::simulate(&rdev::EventType::KeyRelease(*modifier)).ok();
         }
         self.pressed_modifiers.clear();

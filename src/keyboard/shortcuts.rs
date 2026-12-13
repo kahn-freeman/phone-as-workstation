@@ -485,6 +485,14 @@ pub fn try_dispatch(
     send: impl Fn(&base::message_proto::KeyEvent),
 ) -> bool {
     use rdev::EventType;
+    // The Windows grab loop must forward remote keys, not bind them to B's UI.
+    #[cfg(windows)]
+    if session_id.is_none()
+        && crate::platform::windows::keyboard::is_injected_scan_code(event)
+        && crate::keyboard::get_peer_platform() == "Windows"
+    {
+        return false;
+    }
     let resolved;
     let sid = match session_id {
         Some(id) => id,

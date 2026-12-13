@@ -6,6 +6,13 @@ pub(crate) fn is_unicode_packet(event: &Event) -> bool {
     rdev::is_unicode_packet_enabled() && event.platform_code == VK_PACKET as u32
 }
 
+pub(crate) fn is_injected_scan_code(event: &Event) -> bool {
+    event.extra_data == enigo::ENIGO_INPUT_EXTRA_VALUE
+        && event.platform_code != VK_PACKET as u32
+        && ((1..=0xff).contains(&event.position_code)
+            || (0xe001..=0xe0ff).contains(&event.position_code))
+}
+
 pub(crate) fn handle_unicode_packet(event: &Event, decoder: &mut UnicodePacket) -> bool {
     const ERROR_LOG_INTERVAL: std::time::Duration = std::time::Duration::from_secs(1);
     if !rdev::is_unicode_packet_enabled() {
@@ -38,4 +45,34 @@ pub(crate) fn handle_unicode_packet(event: &Event, decoder: &mut UnicodePacket) 
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_tagged_physical_keys_keep_the_scan_code() {
+        let mut event = Event {
+            event_type: EventType::KeyPress(rdev::Key::KeyA),
+            time: std::time::SystemTime::now(),
+            unicode: None,
+            platform_code: u32::from(b'A'),
+            position_code: 0x1e,
+            usb_hid: 0,
+            extra_data: enigo::ENIGO_INPUT_EXTRA_VALUE,
+        };
+        assert!(is_injected_scan_code(&event));
+        event.event_type = EventType::KeyRelease(rdev::Key::ControlRight);
+        event.position_code = 0xe01d;
+        assert!(is_injected_scan_code(&event));
+        event.platform_code = VK_PACKET as u32;
+        assert!(!is_injected_scan_code(&event));
+        event.platform_code = u32::from(b'A');
+        event.position_code = 0x021d;
+        assert!(!is_injected_scan_code(&event));
+        event.position_code = 0x1e;
+        event.extra_data = 0;
+        assert!(!is_injected_scan_code(&event));
+    }
 }

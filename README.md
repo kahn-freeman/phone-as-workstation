@@ -1,3 +1,19 @@
+# Mobile Keyboard Remote Desktop
+
+**手机 + 蓝牙键盘远程办公。** 把手机当作轻量远程办公终端，不用随身带电脑。
+
+Use a phone and Bluetooth keyboard as a lightweight remote workstation. This is an independent fork of [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5), not an official RustDesk release.
+
+- **Android 键盘**：把蓝牙键盘输入作为按键发送到 Windows，让远端输入法处理输入，而不是直接提交文本。
+- **两跳输入**：改进 Windows 中转时的按键识别，以及 Ctrl / Shift 配合鼠标、空格等按键的透传。
+- **光标横向放大带**：默认关闭；启用后跟随光标，可调 1×–10× 和屏幕高度占比，默认占 50%，保留上下曲面过渡。
+
+[本分叉的安装包（Releases）](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [AGPL-3.0 许可证](LICENCE)
+
+下方为上游的 RustDesk 文档；其中官方商店和下载链接不指向本分叉。
+
+---
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
