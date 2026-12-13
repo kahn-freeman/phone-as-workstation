@@ -1,10 +1,10 @@
-# Mobile Keyboard Remote Desktop
+# Phone as a Workstation · 手机工作站
 
 **Remote work with just a phone and Bluetooth keyboard.** Leave the laptop behind and work on a computer you already have.
 
 This is an independent fork of [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5), focused on a better mobile controller for a cross-platform remote desktop.
 
-[Fork releases](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [AGPL-3.0 license](LICENCE) · [Upstream documentation](https://github.com/rustdesk/rustdesk/tree/1.5.5#readme)
+[Fork releases](https://github.com/kahn-freeman/phone-as-workstation/releases) · [AGPL-3.0 license](LICENCE) · [Upstream documentation](https://github.com/rustdesk/rustdesk/tree/1.5.5#readme)
 
 ## Languages
 
@@ -22,7 +22,7 @@ English · [Українська](docs/README-UA.md) · [Česky](docs/README-CS.
 
 ## Downloads and source builds
 
-Use [this fork's Releases page](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) for the installers available for each platform. Upstream app-store listings and RustDesk's official downloads are not builds of this fork.
+Use [this fork's Releases page](https://github.com/kahn-freeman/phone-as-workstation/releases) for the installers available for each platform. Upstream app-store listings and RustDesk's official downloads are not builds of this fork.
 
 The [release workflow](.github/workflows/flutter-tag.yml) reuses the upstream build matrix and collects packages in a draft for review. For local builds:
 
