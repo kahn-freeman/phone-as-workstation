@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Etätyötä puhelimella ja Bluetooth-näppäimistöllä ilman kannettavaa. Itsenäinen haara RustDesk 1.5.5:stä.
+
+- Android lähettää näppäintapahtumia valmiin tekstin sijaan, jolloin etä-Windowsin syöttömenetelmä voi käsitellä ne.
+- Parempi näppäinten välitys Windows-välikoneen kautta: Ctrl tai Shift hiiren napsautuksen yhteydessä sekä välilyönnin painallus ja vapautus.
+- Täysleveä suurennuskaista seuraa osoitinta. Oletusarvoisesti pois käytöstä; suurennus 1–10×, säädettävä korkeus (oletuksena 50 % näytöstä) ja pehmeät siirtymät reunoilla.
+
+[Haaran julkaisut](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Kaikki kielet](../README.md#languages)
+
+> Alla on alkuperäisen RustDeskin dokumentaatio; sen latauslinkit eivät koske tätä haaraa.
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - Etätyöpöytäsi"><br>
   <a href="#free-public-servers">Palvelimet</a> •

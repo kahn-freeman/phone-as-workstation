@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Jobb eksternt med telefon og Bluetooth-tastatur, uten bærbar PC. En uavhengig fork av RustDesk 1.5.5.
+
+- Android sender tastehendelser i stedet for ferdig tekst, slik at inndatametoden på den eksterne Windows-PC-en kan behandle dem.
+- Bedre videresending av taster via en mellomliggende Windows-PC: Ctrl eller Shift ved museklikk, og trykk og slipp på mellomromstasten.
+- Et zoombånd i full bredde følger pekeren. Av som standard; zoom 1–10×, justerbar høyde (50 % av skjermen som standard) og myke overganger ved kantene.
+
+[Utgivelser av denne forken](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Alle språk](../README.md#languages)
+
+> Nedenfor ligger dokumentasjonen for den opprinnelige RustDesk; nedlastingslenkene gjelder ikke denne forken.
+
+---
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#public-servers">Servere</a> •

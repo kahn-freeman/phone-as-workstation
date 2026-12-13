@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Trabalhe remotamente com um celular e um teclado Bluetooth, sem notebook. Fork independente do RustDesk 1.5.5.
+
+- O Android envia eventos de teclado em vez de texto já composto, para que o método de entrada do PC Windows remoto possa processá-los.
+- Melhor encaminhamento de teclas por um PC Windows intermediário: Ctrl ou Shift ao clicar com o mouse, além de pressionar e soltar a barra de espaço.
+- Uma faixa de ampliação de largura total acompanha o cursor. Vem desativada; o zoom vai de 1× a 10×, a altura é ajustável (50% da tela por padrão) e a transição nas bordas é suave.
+
+[Versões deste fork](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Todos os idiomas](../README.md#languages)
+
+> Abaixo está a documentação do RustDesk original; os links de download não são deste fork.
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - Seu desktop remoto"><br>
   <a href="#compilar">Compilar</a> •

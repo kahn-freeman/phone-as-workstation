@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Távoli munka telefonnal és Bluetooth-billentyűzettel, laptop nélkül. A RustDesk 1.5.5 független forkja.
+
+- Az Android kész szöveg helyett billentyűeseményeket küld, így a távoli Windows beviteli módja dolgozza fel őket.
+- Jobb billentyűtovábbítás köztes Windows-gépen keresztül: Ctrl vagy Shift egérkattintással, valamint a szóköz lenyomása és felengedése.
+- A teljes szélességű nagyítósáv követi a kurzort. Alapból ki van kapcsolva; a nagyítás 1–10×, a magasság állítható (alapból a képernyő 50%-a), a szélek átmenete sima.
+
+[A fork kiadásai](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Minden nyelv](../README.md#languages)
+
+> Alább az eredeti RustDesk dokumentációja található; letöltési linkjei nem ehhez a forkhoz tartoznak.
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#ingyenes-publikus-szerverek">Szerverek</a> •

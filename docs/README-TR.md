@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Dizüstü bilgisayar taşımadan telefon ve Bluetooth klavyeyle uzaktan çalışın. RustDesk 1.5.5’in bağımsız bir çatalıdır.
+
+- Android, hazır metin yerine tuş olaylarını gönderir; böylece uzak Windows bilgisayarındaki giriş yöntemi bunları işleyebilir.
+- Aradaki Windows bilgisayarı üzerinden tuş aktarımı iyileştirildi: fare tıklamasıyla birlikte Ctrl veya Shift, ayrıca boşluk tuşuna basma ve bırakma.
+- Tam genişlikteki yakınlaştırma şeridi imleci izler. Varsayılan olarak kapalıdır; 1–10× yakınlaştırma, ayarlanabilir yükseklik (varsayılan ekranın %50’si) ve kenarlarda yumuşak geçiş sunar.
+
+[Bu çatalın sürümleri](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Tüm diller](../README.md#languages)
+
+> Aşağıda özgün RustDesk belgeleri yer alır; indirme bağlantıları bu çatala ait değildir.
+
+---
+
 
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - Uzak masaüstü uygulamanız"><br>

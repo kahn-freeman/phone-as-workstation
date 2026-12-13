@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Trabaja en remoto con un móvil y un teclado Bluetooth, sin portátil. Bifurcación independiente de RustDesk 1.5.5.
+
+- Android envía eventos de teclado en vez de texto ya compuesto, para que el método de entrada del Windows remoto los procese.
+- Mejora el reenvío de teclas a través de un PC intermedio con Windows: Ctrl o Shift al hacer clic y los eventos de pulsar y soltar la barra espaciadora.
+- Una franja de ampliación de ancho completo sigue al cursor. Está desactivada de forma predeterminada; zoom de 1× a 10×, altura ajustable (50 % de pantalla por defecto) y bordes suaves.
+
+[Versiones de esta bifurcación](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Todos los idiomas](../README.md#languages)
+
+> A continuación figura la documentación del RustDesk original; sus descargas no corresponden a esta bifurcación.
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#servidores-gratis-de-uso-público">Servidores</a> •

@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+スマートフォンと Bluetooth キーボードだけで、ノート PC を持ち歩かずにリモート作業。RustDesk 1.5.5 をベースにした非公式フォークです。
+
+- Android は確定済みの文字列ではなくキーイベントを送信し、接続先の Windows の入力方式（IME）で処理できるようにします。
+- Windows PC を中継する二段接続でのキー転送を改善。Ctrl や Shift を押しながらのクリックや、スペースキーの押下・解放に対応します。
+- 画面幅いっぱいの拡大帯がカーソルに追従します。既定では無効で、倍率は 1～10 倍、高さは調整可能（既定は画面の 50%）。上下の境界は滑らかに切り替わります。
+
+[このフォークのリリース](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [すべての言語](../README.md#languages)
+
+> 以下はオリジナルの RustDesk のドキュメントです。ダウンロード先はこのフォークのものではありません。
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - あなたのためのリモートデスクトップ"><br>
   <a href="#free-public-servers">Servers</a> •

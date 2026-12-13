@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Làm việc từ xa bằng điện thoại và bàn phím Bluetooth, không cần mang theo laptop. Bản fork độc lập của RustDesk 1.5.5.
+
+- Android gửi sự kiện phím thay vì văn bản đã soạn, để bộ gõ trên máy Windows từ xa xử lý.
+- Cải thiện chuyển tiếp phím qua máy Windows trung gian: Ctrl hoặc Shift khi bấm chuột, cũng như thao tác nhấn và nhả phím cách.
+- Dải phóng đại toàn chiều rộng đi theo con trỏ. Mặc định tắt; độ phóng 1–10×, chiều cao tùy chỉnh (mặc định 50% màn hình) và chuyển tiếp mượt ở hai mép.
+
+[Các bản phát hành của fork](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Tất cả ngôn ngữ](../README.md#languages)
+
+> Bên dưới là tài liệu RustDesk gốc; các liên kết tải xuống ở đó không dành cho bản fork này.
+
+---
+
 
 
 <p align="center">

@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Bekerja jarak jauh dengan ponsel dan keyboard Bluetooth, tanpa laptop. Fork independen dari RustDesk 1.5.5.
+
+- Android mengirim kejadian tombol, bukan teks yang sudah jadi, agar metode masukan di PC Windows jarak jauh dapat memprosesnya.
+- Penerusan tombol melalui PC Windows perantara ditingkatkan: Ctrl atau Shift saat mengeklik mouse, serta penekanan dan pelepasan tombol spasi.
+- Pita pembesaran selebar layar mengikuti kursor. Fitur ini nonaktif secara bawaan; pembesaran 1–10×, tinggi dapat diatur (bawaan 50% layar), dan transisi di tepinya halus.
+
+[Rilis fork ini](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Semua bahasa](../README.md#languages)
+
+> Di bawah ini adalah dokumentasi RustDesk asli; tautan unduhnya bukan untuk fork ini.
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#free-public-servers">Servers</a> •

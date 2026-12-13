@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Lucrează de la distanță cu un telefon și o tastatură Bluetooth, fără laptop. Fork independent al RustDesk 1.5.5.
+
+- Android trimite evenimente de tastatură în loc de text gata compus, astfel încât metoda de introducere de pe PC-ul Windows la distanță să le proceseze.
+- Redirecționare îmbunătățită a tastelor printr-un PC Windows intermediar: Ctrl sau Shift la clic și apăsarea și eliberarea tastei Spațiu.
+- O bandă de mărire pe toată lățimea urmărește cursorul. Dezactivată implicit; mărire 1–10×, înălțime reglabilă (implicit 50% din ecran) și tranziții line la margini.
+
+[Versiunile acestui fork](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Toate limbile](../README.md#languages)
+
+> Mai jos este documentația RustDesk originală; linkurile sale de descărcare nu aparțin acestui fork.
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - desktopul tău la distanță"><br>
   <a href="../README.md#raw-steps-to-build">Construire</a> •

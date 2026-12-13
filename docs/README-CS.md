@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Pracujte vzdáleně z telefonu s klávesnicí Bluetooth, bez notebooku. Nezávislý fork RustDesk 1.5.5.
+
+- Android odesílá události kláves namísto hotového textu, aby je zpracovala metoda vstupu na vzdáleném počítači s Windows.
+- Lepší předávání kláves přes prostřední počítač s Windows: Ctrl a Shift při kliknutí myší i stisknutí a uvolnění mezerníku.
+- Zvětšovací pruh přes celou šířku sleduje kurzor. Ve výchozím stavu je vypnutý; přiblížení 1–10×, nastavitelná výška (výchozí 50 % obrazovky) a plynulé okraje.
+
+[Vydání forku](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Všechny jazyky](../README.md#languages)
+
+> Níže je dokumentace původního RustDesku; její odkazy ke stažení nevedou na tento fork.
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk – vaše vzdálená plocha"><br>
   <a href="#free-public-servers">Servery</a> •

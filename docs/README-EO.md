@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+Laboru distance per poŝtelefono kaj Bludenta klavaro, sen tekokomputilo. Sendependa forko de RustDesk 1.5.5.
+
+- Android sendas klavokazaĵojn anstataŭ jam verkita teksto, por ke la enigmetodo de la fora Vindoza komputilo povu prilabori ilin.
+- Pli bona klavtranssendo tra meza Vindoza komputilo: Ctrl aŭ Shift kun musklako, kaj premado kaj liberigo de la spacoklavo.
+- Plenlarĝa zombreto sekvas la kursoron. Ĝi estas malŝaltita defaŭlte; zomo de 1× ĝis 10×, alĝustigebla alto (defaŭlte 50% de la ekrano) kaj glataj transiroj ĉe la randoj.
+
+[Eldonoj de la forko](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [Ĉiuj lingvoj](../README.md#languages)
+
+> Sube estas la dokumentaro de la originala RustDesk; ĝiaj elŝutligiloj ne apartenas al ĉi tiu forko.
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#senpagaj-publikaj-serviloj">Serviloj</a> •

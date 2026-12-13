@@ -1,3 +1,17 @@
+# Mobile Keyboard Remote Desktop
+
+手机 + 蓝牙键盘，不带电脑也能远程办公。这是基于 RustDesk 1.5.5 的非官方分叉。
+
+- Android 将蓝牙键盘输入作为按键发送，而不是直接提交文本，让远端 Windows 输入法处理输入。
+- 改善经中间 Windows 电脑转发的两跳输入，包括 Ctrl / Shift 配合鼠标点击，以及空格的按下和松开。
+- 全宽横向放大带跟随光标，默认关闭。倍数可调 1×–10×，高度可调、默认占屏幕的 50%，上下边缘平滑过渡。
+
+[本分叉的安装包（Releases）](https://github.com/kahn-freeman/mobile-keyboard-remote-desktop/releases) · [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/tree/1.5.5) · [AGPL-3.0](../LICENCE) · [全部语言](../README.md#languages)
+
+> 下方是原版 RustDesk 的文档，其中的下载链接不属于本分叉。
+
+---
+
 <p align="center">
   <img src="../res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#免费的公共服务器">服务器</a> •
