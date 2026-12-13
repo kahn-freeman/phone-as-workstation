@@ -33,4 +33,11 @@ The [release workflow](.github/workflows/flutter-tag.yml) reuses the upstream bu
 - **Android ARM64:** [`build_android.py`](build_android.py) builds the APK from matching native libraries and bridge files. Run `python build_android.py -release` for a release build.
 - **Windows x64:** [`build_pc.py`](build_pc.py) builds an EXE installer. Run `python build_pc.py`.
 
+Run `--help` to see the build options, including how to pass SDK and dependency paths:
+
+```sh
+python build_android.py --help
+python build_pc.py --help
+```
+
 Initialize the Git submodules before building: `git submodule update --init --recursive`. See the [upstream build documentation](https://github.com/rustdesk/rustdesk/tree/1.5.5#raw-steps-to-build) for platform prerequisites.

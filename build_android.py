@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-from tempfile import TemporaryDirectory, gettempdir
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 
@@ -19,21 +19,13 @@ BRIDGE_FILES = ("generated_bridge.dart", "generated_bridge.freezed.dart")
 NATIVE_FILES = ("librustdesk.so", "libc++_shared.so")
 
 
-def find_flutter(sdk, android_sdk):
+def find_flutter(sdk):
     name = "flutter.bat" if os.name == "nt" else "flutter"
     if sdk is not None:
-        executable = sdk / "bin" / name
+        executable = Path(sdk) / "bin" / name
         return str(executable.resolve()) if executable.is_file() else None
 
-    executable = shutil.which("flutter")
-    if executable:
-        return executable
-    if android_sdk:
-        executable = android_sdk.parent / "flutter" / "bin" / name
-        if executable.is_file():
-            return str(executable)
-    executable = Path(gettempdir()) / "rustdesk-flutter-3.24.5/flutter/bin" / name
-    return str(executable) if executable.is_file() else None
+    return shutil.which("flutter")
 
 
 def run(command, cwd, env):
@@ -79,8 +71,10 @@ def main():
         epilog="Use matching CI bridge and native artifacts. This script does not "
         "generate bridges, build Rust libraries, or install SDK components.",
     )
-    parser.add_argument("--android-sdk", type=Path, help="Android SDK root (API 36)")
-    parser.add_argument("--flutter-sdk", type=Path, help="Flutter 3.24.5 SDK root")
+    parser.add_argument("--android-sdk", type=Path,
+                        help="Android SDK root (API 36); falls back to ANDROID_HOME or ANDROID_SDK_ROOT")
+    parser.add_argument("--flutter-sdk", type=Path,
+                        help="Flutter 3.24.5 SDK root; falls back to FLUTTER_ROOT or PATH")
     parser.add_argument(
         "--bridge-dir",
         type=Path,
@@ -95,10 +89,8 @@ def main():
     )
     args = parser.parse_args()
     sdk = args.android_sdk or os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT")
-    if not sdk and os.name == "nt" and Path("D:/Apps/Android/SDK").is_dir():
-        sdk = "D:/Apps/Android/SDK"
     sdk = Path(sdk).resolve() if sdk else None
-    flutter = find_flutter(args.flutter_sdk, sdk)
+    flutter = find_flutter(args.flutter_sdk or os.getenv("FLUTTER_ROOT"))
     errors = []
     copies = []
 

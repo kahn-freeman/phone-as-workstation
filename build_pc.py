@@ -30,13 +30,7 @@ def find_flutter(sdk):
         flutter = Path(sdk).resolve() / "bin/flutter.bat"
         return flutter if flutter.is_file() else None
     on_path = shutil.which("flutter")
-    if on_path:
-        return Path(on_path).resolve()
-    flutter = (
-        Path(tempfile.gettempdir())
-        / "rustdesk-flutter-3.24.5/flutter/bin/flutter.bat"
-    )
-    return flutter if flutter.is_file() else None
+    return Path(on_path).resolve() if on_path else None
 
 
 def run(cmd, cwd, env):
@@ -127,7 +121,8 @@ def main():
     parser = argparse.ArgumentParser(
         description="编译 RustDesk Windows x64 Release 并输出 EXE 安装包。"
     )
-    parser.add_argument("--flutter-sdk", type=Path, help="Flutter 3.24.5 SDK 目录")
+    parser.add_argument("--flutter-sdk", type=Path,
+                        help="Flutter 3.24.5 SDK 目录；省略时使用 FLUTTER_ROOT 或 PATH")
     parser.add_argument("--vcpkg-root", type=Path, help="指定已有 vcpkg；省略时自动准备")
     parser.add_argument(
         "--bridge-dir",
